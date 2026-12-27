@@ -4,6 +4,8 @@
 uso (da raiz do projeto de vídeo, ex. editor-de-video/):  python3 review_server.py [--port 8765] [--dir .]
 Abre http://127.0.0.1:8765 . Os vídeos vêm de exportacao/*.mp4 (e work/*.mp4); os comentários ficam em
 revisao/comentarios_<arquivo>.json (o Claude lê esse arquivo e aplica os ajustes).
+Prévia ao vivo: work/<projeto>/preview/timeline.json (+ proxy.mp4) gerada pelo gerador com --preview; a página desenha legenda, zoom,
+adesivos e fades por cima do proxy em tempo real, sem render.
 Suporta Range (seek rápido) e só serve arquivos dentro de --dir.
 """
 import argparse, json, mimetypes, os, re, sys, threading
@@ -24,7 +26,9 @@ def make_handler(base):
         return rp == base or rp.startswith(base + os.sep)
 
     def cfile(video):
-        name = re.sub(r'[^A-Za-z0-9._-]', '_', os.path.basename(video))
+        # prévia: o nome do arquivo é sempre timeline.json, então usa o caminho inteiro; vídeo: só o nome
+        key = video if video.endswith('timeline.json') else os.path.basename(video)
+        name = re.sub(r'[^A-Za-z0-9._-]', '_', key)
         return os.path.join(rev, f'comentarios_{name}.json')
 
     class H(BaseHTTPRequestHandler):
@@ -80,6 +84,17 @@ def make_handler(base):
                         full = os.path.join(dd, fn)
                         if fn.endswith('.mp4') and not fn.startswith('.') and os.path.isfile(full):
                             out.append(dict(path=os.path.relpath(full, base), size=os.path.getsize(full), mtime=os.path.getmtime(full)))
+                # prévias ao vivo (sem render): work/<projeto>/preview/timeline.json + proxy.mp4
+                wd = os.path.join(base, 'work')
+                for proj in sorted(os.listdir(wd)) if os.path.isdir(wd) else []:
+                    tl = os.path.join(wd, proj, 'preview', 'timeline.json')
+                    if os.path.isfile(tl):
+                        try:
+                            vid = json.load(open(tl)).get('video', '')
+                            size = os.path.getsize(os.path.join(base, vid)) if vid and inside(os.path.join(base, vid)) else 0
+                        except Exception:
+                            continue
+                        out.append(dict(path=os.path.relpath(tl, base), size=size, mtime=os.path.getmtime(tl), kind='preview'))
                 out.sort(key=lambda x: -x['mtime'])
                 return self._json(out)
             if u.path == '/api/comments':

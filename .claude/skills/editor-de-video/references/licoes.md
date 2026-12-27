@@ -31,3 +31,13 @@ Lições aprendidas em campo (cada item custou uma volta de retrabalho). Leia an
 - Instalar: `python3 -m venv .venv-rea && .venv-rea/bin/pip install "${R}[ocr]"` (R = caminho do clone). Funciona no Python 3.14. 1ª execução baixa ~220 MB de modelos.
 - Sem VLM, o veredito "ai_video…" e a contagem de "text label" são ruído. Confiável: cortes/min, plano médio, BPM, nº de SFX, legendas com tempo (`packaging/subtitles.srt`), trilhas separadas (`stems/`).
 - Ainda não aproveitado: `subtitles.srt/.ass` (tempo/estilo de legenda) e `stems/` (música) como insumo direto do gerador.
+
+## Gameplay / tela com narração (sem rosto) — vídeo do Minecraft
+- **Diagnóstico de áudio antes de tudo:** meça RMS por janela (voz × vinhetas/jogo), não só LUFS integrado. O "áudio baixo" do vídeo Minecraft era a voz a −38 dBFS contra vinhetas a −4 dBFS com clipping (+4,6 dBFS). Tratamento que funcionou: `highpass=90`, `afftdn=nr=14:nf=-52`, +2,5 dB em 3 kHz, `acompressor` 3,5:1, `loudnorm` −15 na voz; vinhetas com `loudnorm=I=-18`; mix final em 2 passadas a −14 LUFS (`build_audio` em `templates/gerador-gameplay.py`).
+- **Transcreva a voz já tratada:** a voz a −38 dBFS saía com texto sem sentido no modelo `small`; tratada e com `--model medium` já presta.
+- **Vocabulário no Whisper:** `transcribe.py --prompt "nomes, comandos, siglas"` melhora muito a grafia de termos próprios. Modelos em cache neste PC: `--model deepdml/faster-whisper-large-v3-turbo-ct2` (o do Telão; ~45 s para 2,5 min na CPU). **Cruze 2–3 transcrições** (modelos/prompts diferentes) antes de legendar: o `medium` inventou "Então a indicação do vídeo" e "esse texto"; "estão na descrição" e "essa terceira" saíram nas outras duas. Onde elas divergem, a legenda é dúvida: avise o usuário.
+- **`transcribe.py` com entrada `.wav`** corrompe o arquivo (grava o `.wav` extraído por cima da entrada): passe o áudio em `.m4a`.
+- **`cut_aroll.py` é para câmera vertical com rosto** (punch-in de jump cut). Gameplay corta vídeo e áudio juntos, sem zoom de emenda: `templates/gerador-gameplay.py` (EDL por palavras, corte no ponto de menor energia, pausa > 0,6 s encurtada).
+- **Zoom no que o usuário digita/mostra** (chat, campo de comando): `Image.resize(box=...)` com caixa float interpola o zoom sem tremer; rampa de 0,45 s; cole início e fim do zoom nos limites dos grupos de legenda para a legenda não trocar de lugar no meio da frase. Com o zoom no chat a legenda vai para o topo sobre um degradê preto (0→80 %), nunca sobre o texto que se quer mostrar.
+- **Renderizar quadro a quadro em Python (Pillow → ffmpeg rawvideo)** levou ~8 min para 2:08 em 1080p na CPU, com `nice`. Faça prévias de trecho (`--range t0 t1`) antes do render completo.
+- **Pasta sem GPU:** `libcublas` ausente → CPU (já tratado).

@@ -1,4 +1,4 @@
-Estilos de referência já decompostos. Use como ponto de partida e adapte; copie formato, ritmo e tipo de prova, nunca conteúdo, marca ou música. Detalhes completos nos guias do projeto (`guia-de-estilo.md`, `guia-de-estilo-fabiano.md`).
+Estilos de referência já decompostos. Use como ponto de partida e adapte; copie formato, ritmo e tipo de prova, nunca conteúdo, marca ou música. Detalhes completos nos guias do projeto (`guia-de-estilo.md`, `guia-de-estilo-fabiano.md`). Links, prompts e o estilo sem rosto (papel e mascote): `refs-prontas.md`.
 
 ## A. "Lousa desenhada" (ref_02, tutorial passo a passo)
 - Fundo creme, uma **lousa cumulativa por passo**: título pequeno ("passo N") + nome com sublinhado coral; elementos desenhados à mão (traço com tremida + animação de desenho) que se acumulam na palavra falada: laptop → seta curva → pasta (nome digitado) → subpastas.

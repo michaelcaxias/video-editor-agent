@@ -10,6 +10,12 @@
 *.mp3
 *.m4a
 *.aac
+# exceção: efeitos sonoros que fazem parte da skill media-use (licença Pixabay)
+!.agents/skills/media-use/audio/assets/sfx/*.mp3
+
+# Chaves e anotações pessoais
+.env
+AGENTS.local.md
 
 # Entradas e saídas do projeto de vídeo (ficam só no disco)
 editor-de-video/videos-brutos/
@@ -29,6 +35,7 @@ node_modules/
 # Python
 .venv/
 .venv-rea/
+.venv-sep/
 __pycache__/
 *.pyc
 

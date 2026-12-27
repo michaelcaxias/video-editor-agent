@@ -1,6 +1,6 @@
 {
-  "takes": "/home/mcaxias/dev/video-editor-agent/editor-de-video/work/rea01",
-  "out": "/home/mcaxias/dev/video-editor-agent/editor-de-video/work/rea01/source",
+  "takes": "work/rea01",
+  "out": "work/rea01/source",
   "items": [ {"take": "take_rea_01", "ranges": [[0, 14], [21, 90]]} ],
   "size": [1664, 928],
   "punch_in": 1.06,

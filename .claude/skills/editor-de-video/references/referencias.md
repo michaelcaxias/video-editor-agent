@@ -17,13 +17,33 @@ O que buscar, por tipo.
 |---|---|---|
 | prova de um fato ou número | a fonte primária: documentação oficial, relatório, paper, blog de engenharia da empresa, órgão público, página do produto | print em 2× da página, com as caixas da frase exata pra marcar com marca-texto na palavra falada; URL e data em `refs/fontes.md` |
 | a tela de um produto ou site | o próprio site, aberto no navegador | gravação de tela real (Playwright `record_video` ou a gravação nativa do sistema), tema claro, pop-ups fechados, sem dados pessoais |
-| logo de ferramenta, marca, linguagem | Simple Icons (CC0), press kit oficial, Wikimedia Commons | SVG ou PNG transparente em `refs/logos/` |
-| foto de objeto, lugar ou pessoa pública | Wikimedia Commons, Unsplash, Pexels, NASA, acervos públicos | arquivo + licença + autor em `refs/fontes.md`; CC BY exige crédito na legenda do post; nada NC ou ND |
+| logo de ferramenta, marca, linguagem | o site oficial (página de ajuda, comunidade, press kit), Google Imagens com filtro de transparência, Simple Icons (CC0). O `media-use resolve --type logo` devolve só favicon (testado com ChatGPT): use como último recurso | SVG ou PNG transparente em `refs/logos/` |
+| foto de objeto, lugar ou pessoa pública | Google Imagens (foto de produto, imprensa), site oficial; Wikimedia Commons, Unsplash, Pexels, NASA quando a licença importa (Wikimedia sozinha costuma dar foto fraca) | arquivo + licença + autor em `refs/fontes.md`; CC BY exige crédito na legenda do post; nada NC ou ND; web aberta fica com licença "desconhecida" até alguém confirmar |
 | referência de estilo (cor, tipografia, composição, ritmo de edição) | Pinterest, Behance, Dribbble, Savee, Awwwards, e reels de criadores do nicho | 3–5 prints em `refs/estilo/` com uma linha cada dizendo o que copiar (paleta, peso de fonte, como o texto entra) e o que não copiar |
 | como outros contam o mesmo tema | busca do Instagram, TikTok e YouTube Shorts pelo tema | ver abaixo |
 
 Imagem do Pinterest ou de portfólio é referência, não asset: não entra no vídeo, a menos que a fonte original tenha licença pra isso.
 
+
+Menções → assets (fluxo automático).
+
+Sempre que a pessoa cita algo que existe no mundo (ferramenta, marca, produto, pessoa pública, lugar, objeto, número), esse algo vira uma linha em `refs/assets.json`, com imagem, fonte e tempo em tela. Faça isto depois da transcrição e antes do storyboard; o storyboard mostra a imagem de cada cena.
+
+1. **Corrija a transcrição.** Nomes próprios saem errados ("Claude" vira "cloud"). Trabalhe sobre o `words.json` já corrigido.
+2. **Liste as menções.** Leia a fala e anote o que merece imagem: tipo (`logo`, `photo`, `screenshot`), o texto falado, o domínio oficial se for marca ou produto. Ideia abstrata, verbo e adjetivo ficam sem imagem. Menção repetida: mostre na primeira e, no máximo, de novo se passou muito tempo. Ache o tempo exato com `assets_manifest.py locate words.json "chat gpt"` (ignora acento e espaço).
+3. **Busque.** `asset_search.py "ChatGPT" --kind logo --official openai.com,chatgpt.com` (veja `--kind photo` e `screenshot` abaixo). A busca é a do Google Imagens via Serper, com a chave em `$SERPER_API_KEY` ou no `.env` (nunca grave a chave em arquivo versionado), com Wikimedia como reserva. Com `--official`, uma busca restrita ao site oficial roda primeiro. Tudo cai em `refs/cand/<menção>-<tipo>/`: os arquivos, `candidates.json` e `sheet.png`.
+4. **Valide.** O script mede o que dá: abre, resolução (<600 px rejeita), transparência real e quadriculado falso assado na imagem, fundo sólido (recortável com `--knockout`), semitransparência, conteúdo encostando na borda, banco de imagem com marca-d'água (rejeita), site agregador (avisa, a versão pode estar velha), licença NC/ND do Wikimedia (rejeita). **O veredito e a nota só ordenam os candidatos. A decisão é sua, olhando o `sheet.png`** (cada candidato sobre fundo escuro e claro): é a coisa citada? É a versão atual (marcas mudam: Twitter virou X)? Está inteira, sem corte, com cor certa, legível no celular? Botão de interface, banner, foto com texto e fundo abstrato saem "OK" no script e não servem (já aconteceu com o ChatGPT). Nenhum bom: reformule a busca (outro termo, `--official`) uma vez; se ainda assim nada presta, a menção fica sem imagem e você diz isso, em vez de forçar.
+5. **Registre.** `assets_manifest.py pick refs/cand/<pasta> <n> --id chatgpt --text ChatGPT --words words.json --word 12 --confidence alta|media|baixa [--knockout]`. Copia o arquivo para `refs/logos/`, `refs/img/` ou `refs/prints/` e grava fonte, página, licença, autor, data, validação e tempo (`t_in`/`t_out`; sem `--until`, 2,5 s). `--knockout` remove o fundo sólido ligado às bordas (vazios internos continuam; confira as bordas no resultado).
+6. **Confiança.** `alta`: imagem de fonte oficial, conferida a olho, versão atual. `media`: boa, mas de fonte não oficial. `baixa`: ambígua (homônimo, pessoa comum, foto genérica). No storyboard, marque as `media`/`baixa` para o usuário decidir; as `alta` ele só revisa.
+7. **Aprove.** O usuário vê as imagens no storyboard; `assets_manifest.py approve <id>` ou `reject <id>`. Só o que está `aprovado` entra no render.
+8. **Registro.** `assets_manifest.py fontes` regenera o bloco de imagens de `refs/fontes.md` e imprime os créditos CC BY para a legenda do post. Web aberta sai como licença "desconhecida": avise o usuário antes de publicar.
+
+Por tipo:
+- `logo`: PNG com transparência ou SVG. Logo escuro some sobre fundo escuro: use sobre claro ou em adesivo. Prefira o oficial, mesmo que o agregador seja maior.
+- `photo`: o maior lado precisa de 1080 px se ocupar a tela; foto de produto em fundo branco serve como adesivo recortado. Pessoa pública: só foto de imprensa ou de acervo, e só se a fala for sobre ela; pessoa comum, nunca.
+- `screenshot`: a captura do site real (seção "Prints bem feitos") é melhor que imagem achada na busca; use a busca só para achar a página certa.
+
+Não rode a busca com dados do usuário: a consulta leva só o nome da coisa citada.
 
 Pedindo o vídeo de referência.
 

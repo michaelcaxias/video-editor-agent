@@ -11,18 +11,19 @@ Você é o diretor de edição. Decide o que entra na tela a cada palavra, corta
 
 `$SKILL` = esta pasta (`.claude/skills/editor-de-video`). Rode os scripts a partir da raiz do projeto, com o Python do venv: `.venv/bin/python -I $SKILL/scripts/...`.
 
-Scripts prontos (todos testados): `check_env.sh`, `transcribe.py`, `cut_aroll.py`, `qc_static.py`, `contact_sheet.sh` (folhas de contato com tempo), `matte.sh` (recorte de fundo), `check_summary.py` (resumo do `hyperframes check`), `normalize_audio.sh` (−14 LUFS em 2 passadas), `render_final.sh` (render + áudio + versão leve + QC), `review_server.py` (interface local de revisão com comentários por timestamp: `references/revisao.md`). Modelo de gerador: `templates/gerador-split.py`.
+Scripts prontos (todos testados): `check_env.sh`, `transcribe.py`, `cut_aroll.py`, `qc_static.py`, `contact_sheet.sh` (folhas de contato com tempo), `matte.sh` (recorte de fundo), `check_summary.py` (resumo do `hyperframes check`), `normalize_audio.sh` (−14 LUFS em 2 passadas), `render_final.sh` (render + áudio + versão leve + QC), `review_server.py` (estúdio de revisão local: tela cheia, controles, comentários por timestamp e **prévia ao vivo antes do render**: `references/revisao.md`), `asset_search.py` + `validate_asset.py` + `assets_manifest.py` (menções → imagens validadas, com fonte e tempo: `references/referencias.md`, "Menções → assets"). Modelo de gerador: `templates/gerador-split.py` (rosto, 9:16); `templates/gerador-gameplay.py` (gameplay/tela com narração, 16:9, zoom no chat, legenda e adesivos em Pillow+ffmpeg).
 
 | arquivo | quando ler |
 |---|---|
-| `references/referencias.md` | o vídeo precisa de print, imagem, logo, prova ou referência de estilo; antes de qualquer roteiro |
+| `references/referencias.md` | o vídeo precisa de print, imagem, logo, prova ou referência de estilo; sempre que a fala cita algo (ferramenta, marca, produto, pessoa, lugar); antes de qualquer roteiro |
+| `references/refs-prontas.md` | a pessoa não tem referência, ou pede "motion sem rosto", "split" ou "lousa": estilos prontos com links e prompts |
 | `references/roteiro.md` | antes de escrever ou mexer em qualquer fala |
 | `references/retencao.md` | antes de propor ideia, gancho ou estrutura, e ao revisar um vídeo |
 | `references/edicao.md` | antes de cortar, montar tela, legenda, textos sobre o rosto, CTA, som e QC; decomposição de referência |
 | `references/motion.md` | quando uma cena pede animação (HyperFrames): regras de design, tempos, áreas seguras |
 | `references/estilos.md` | ao escolher/montar o visual: estilos já decompostos (lousa desenhada, split do Fabiano), tokens e o que falta |
 | `references/licoes.md` | **antes de montar e de renderizar**: gotchas de ferramenta e processo que já custaram retrabalho |
-| `references/revisao.md` | quando o usuário quiser rever uma versão e comentar tempos (interface local) |
+| `references/revisao.md` | prévia ao vivo antes do render; quando o usuário quiser rever uma versão e comentar tempos (estúdio local, tela cheia) |
 | `references/analise-referencia.md` | ao estudar um vídeo de referência (quadros + transcrição + rea-video) |
 | `references/narracao.md` | só se o vídeo tiver voz gerada (TTS) |
 | `references/gravacao.md` | quando a pessoa ainda vai gravar |
@@ -42,7 +43,7 @@ Pasta de trabalho do projeto de vídeo (use a existente se houver):
 └── exportacao/      # saídas finais
 ```
 
-`scripts/setup.sh <diretório>` cria as pastas. Rode `bash $SKILL/scripts/check_env.sh`; instale só o que faltar, avisando antes.
+Neste repositório a pasta de trabalho é `editor-de-video/` (criada pelo `install.sh`; `scripts/setup.sh <diretório>` cria em outro lugar). No primeiro uso, rode `bash $SKILL/scripts/check_env.sh`; se faltar o `.venv` ou uma ferramenta obrigatória, explique e ofereça rodar `./install.sh` (ambiente Python) ou o comando que o script indicar, avisando antes de instalar. Chaves opcionais ficam no `.env` (modelo em `.env.example`).
 
 ## Passo 2: Ferramentas
 
@@ -55,12 +56,13 @@ Pasta de trabalho do projeto de vídeo (use a existente se houver):
 | `remove-background` (HyperFrames) | recorte da pessoa (WebM com alpha) para o efeito de cabeça saindo do cartão; `scripts/matte.sh` |
 | HyperFrames (Node 22+) | motion graphics, legendas animadas; skills `hyperframes`, `hyperframes-cli`, `hyperframes-registry`, `media-use`, `style-sampling`, `reverse-any-video` já instaladas. Atualizar: `npx hyperframes skills update` |
 | Navegador (Claude in Chrome ou Playwright) | buscar referências, prints e telas reais; diga em uma linha qual vai usar |
+| Pillow (`.venv`) + chave Serper | `asset_search.py` e `validate_asset.py`: Google Imagens via Serper (`$SERPER_API_KEY` ou no `.env`; sem chave cai no Wikimedia) |
 
 As skills do HyperFrames pedem um "usage beacon" (telemetria); pule esse passo se o usuário não quiser.
 
 ## Passo 3: Estilo
 
-1. Peça 1 a 5 vídeos de criadores que o usuário goste (arquivo ou link; `yt-dlp`), com o que ele quer copiar de cada um (`referencias.md`, "Pedindo o vídeo de referência"). Sem referência, procure 3 do mesmo formato e tema.
+1. Peça 1 a 5 vídeos de criadores que o usuário goste (arquivo ou link; `yt-dlp`), com o que ele quer copiar de cada um (`referencias.md`, "Pedindo o vídeo de referência"). Sem referência, ofereça um estilo de `references/refs-prontas.md`; se nenhum servir, procure 3 do mesmo formato e tema.
 2. Decomponha cada um (`edicao.md`, "Replicar a edição de uma referência"): transcrição, cortes por código, tabela segundo a segundo, metas de ritmo, legendas, motion, sons. **Olhe os quadros** (folhas de contato com tempo, 1–3 quadros/s): a estrutura de tela (split, tela cheia, inset) e o movimento dentro de cada cena só aparecem aí. Para medir, use a `rea-video` (`references/analise-referencia.md`). Para reconstruir um vídeo inteiro como projeto editável, use `reverse-any-video`.
 3. Consolide em `guia-de-estilo.md` (veja `references/estilos.md` para os estilos já decompostos) (ritmo, legendas, cores, tipografia, motion, áudio, o que copiar e o que não). Mostre e ajuste.
 
@@ -84,14 +86,15 @@ Depois do intake, diga em uma linha o que vai fazer. Decisões técnicas são su
 
 ### Edição
 
-1. **Referências e roteiro** (`referencias.md`, `roteiro.md`, `retencao.md`): busque provas antes de escrever; tabela completa tempo · fala · tela; autorrevisão; mostre inteira e **espere o ok**. Se já gravou tudo, o "roteiro" é a decupagem (take · fala · problema · usa?).
-2. **Storyboard** com quadros por cena (início/fim, fala, corte, legenda, motion, prova, som). **Espere os ajustes** e itere até aprovar.
+1. **Referências e roteiro** (`referencias.md`, `roteiro.md`, `retencao.md`): busque provas antes de escrever; para cada coisa que a fala cita, rode o fluxo "Menções → assets" (buscar, validar olhando a folha de contato, registrar em `refs/assets.json`) e leve a imagem para o storyboard; tabela completa tempo · fala · tela; autorrevisão; mostre inteira e **espere o ok**. Se já gravou tudo, o "roteiro" é a decupagem (take · fala · problema · usa?).
+2. **Storyboard** com quadros por cena (início/fim, fala, corte, legenda, motion, prova, som). **Espere os ajustes** e itere até aprovar. Depois do storyboard e **antes de qualquer render**, gere a **prévia ao vivo** (`<gerador> --preview`, ~15 s) e abra o estúdio de revisão (`references/revisao.md`): o usuário vê o corte, a legenda, os zooms e as imagens, comenta por tempo, e você ajusta e regera a prévia em segundos. Render completo só depois do ok na prévia.
 3. **Produção** até o vídeo pronto, sem pedir revisão no meio. **Loop:** gerar projeto por script → `hyperframes check --json > work/check.out` + `scripts/check_summary.py` → `snapshot --at …` e ler a folha de contato → corrigir → `scripts/render_final.sh <nome-vN>` → olhar quadros do arquivo final. Leia `references/licoes.md` antes. A-roll: transcrever → decupagem → EDL → `scripts/cut_aroll.py edl.json` → telas e prints reais → composição → camada de textos/imagens/legenda → sons → mix → render. Gancho + narração: roteiro → voz numa tomada só → imagens/motion na palavra falada → render. Ideia: roteiro + roteiro de gravação (`gravacao.md`) e pare. Revisão: frames de 1 em 1 s nos primeiros 25 s, folha de contato, transcrição, diagnóstico por `retencao.md` com timestamps.
 4. **QC e entrega** (`entrega.md`): assista o que renderizou (folha de contato, frames 1/s de 8 a 25 s, `scripts/qc_static.py`, transcrição do áudio final contra o roteiro, loudness −14 LUFS, `ffprobe`). Entregue `<slug>-vN_<plataforma>_<W>x<H>.mp4` + versão leve, legenda do post pronta e o que não foi verificado. Nunca publique, poste ou apague versões sem o usuário pedir.
 
 ## Cuidados
 
 - Nunca sobrescreva o bruto; trabalhe em cópias.
+- Nunca use uma imagem sem tê-la visto: o veredito do script só ordena, a decisão é olhar a folha de contato. Menção sem imagem boa fica sem imagem.
 - Números, prints e telas são reais, de fonte que dá pra mostrar e registrada em `refs/fontes.md`; o que não dá pra provar sai da fala.
 - Transcrições erram nomes próprios (ex.: "Claude" vira "cloud"): revise antes de legendar.
 - Cada versão entregue é um arquivo novo (v1, v2, v3…); nunca sobrescreva a anterior.

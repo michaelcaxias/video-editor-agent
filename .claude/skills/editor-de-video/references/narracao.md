@@ -1,13 +1,34 @@
-Voz gerada (só quando a pessoa não grava a fala toda).
+Voz gerada (quando a pessoa não grava a fala toda ou para formato sem rosto).
 
-Ordem de preferência: a voz da própria pessoa gravada na câmera; um clone da voz dela no ElevenLabs (IVC, a partir de 2–5 min de fala limpa); uma voz da biblioteca do ElevenLabs no idioma do vídeo; edge-tts (grátis, mais robótico). Peça a chave do ElevenLabs só se ela escolher, guarde em `~/.config/elevenlabs/api_key` com `chmod 600`, nunca no projeto, e avise que chave colada no chat deve ser trocada depois.
+Ordem de preferência: a voz da própria pessoa gravada na câmera; um clone da voz dela no ElevenLabs (IVC, a partir de 2–5 min de fala limpa); uma voz da biblioteca do ElevenLabs no idioma do vídeo; edge-tts (grátis, mais robótico).
 
-Receita que funcionou com clone em português: modelo `eleven_v4` (ou `eleven_v3`), stability 0,5, similarity 0,75, o roteiro inteiro numa requisição só. O v3/v4 lê ~25 % mais devagar que o multilingual_v2 (~3,4 palavras/s com pausas): planeje a duração com isso. Custa ~1 crédito por caractere; informe o gasto a cada chamada.
+## ElevenLabs automatizado com timestamps exatos (`scripts/tts_elevenlabs.py`)
 
-Uma tomada, intacta. Nunca re-espace pausas, cole frase de outra tomada ou acelere com `atempo`: a entonação quebra e a fala soa "bugada". Só apare cabeça e cauda. Mudou uma palavra do roteiro, gere o roteiro inteiro de novo. Por isso o texto é aprovado antes da voz.
+Em vez de sintetizar o áudio e depois ter que transcrever de novo com o Whisper (o que pode alucinar ou errar termos técnicos e siglas), use o endpoint oficial `with-timestamps`:
+```bash
+python3 scripts/tts_elevenlabs.py --text "Seu roteiro aqui..." --out work/audio/fala
+```
+Sai:
+- `<saida>.mp3` (áudio original)
+- `<saida>.wav` (44.1 kHz mono, pronto para montagem no ffmpeg)
+- `<saida>.words.json` com o início (`s`) e fim (`e`) exato de cada palavra em milissegundos, gerado pelo próprio sintetizador.
 
-Depois de cada tomada: transcreva e compare com o roteiro; ouça o primeiro 1,5 s sozinho (o modelo às vezes inventa uma sílaba antes da primeira palavra; apare até a primeira palavra real).
+### Resolução de chaves e vozes
+O script busca a chave nesta ordem: `$ELEVENLABS_API_KEY`, `~/.config/elevenlabs/api_key`, o arquivo de `$ELEVENLABS_ENV_FILE`, `.env` (pasta atual ou raiz do projeto). Nunca grave a chave em arquivo versionado.
 
-Siglas e termos estrangeiros: escreva como se fala no idioma do vídeo ("i-a", "a-pê-i", "S. Q. L.", "jêison"). Antes da tomada longa, teste cada termo novo na frase real em 2–3 grafias, junte num áudio numerado e deixe a pessoa escolher de ouvido. A leitura muda entre tomadas: depois de toda tomada nova, reouça as siglas no vídeo final. Termo que o modelo erra sempre e não é essencial sai da fala e fica só na tela. Na legenda, a grafia fonética volta pra palavra real.
+A voz vem de `--voice` ou `ELEVENLABS_VOICE_ID`. Não há voz padrão: pergunte qual usar.
 
-Escrita pra voz: frases curtas, pausa só entre frases, nada de "..." nem vírgula no meio pra criar pausa, ênfase com CAIXA ALTA numa palavra, números por extenso.
+### Parâmetros calibrados para português do Brasil
+- Modelo: `eleven_multilingual_v2`
+- `stability`: `0.45`
+- `similarity_boost`: `0.80`
+- `style`: `0.20`
+- `use_speaker_boost`: `true`
+
+Lê em média a ~3,4 palavras por segundo. Uma tomada por fala, o roteiro inteiro de uma vez para manter a entonação coesa.
+
+## Regras de áudio e texto para TTS
+- Uma tomada, intacta. Nunca re-espace pausas, cole frase de outra tomada ou acelere com `atempo`: a entonação quebra e a fala soa artificial. Só apare cabeça e cauda.
+- Mudou o texto do roteiro, gere o roteiro inteiro de novo. Por isso o texto deve ser validado antes da geração.
+- Siglas e termos estrangeiros: escreva como se fala no idioma do vídeo ("i-a", "a-pê-i", "S. Q. L.", "jêison"). Na legenda visual, a grafia volta para a palavra oficial.
+- Escrita pra voz: frases curtas, pausa só entre frases, nada de "..." nem vírgula no meio pra criar pausa, ênfase com CAIXA ALTA numa palavra, números por extenso.
